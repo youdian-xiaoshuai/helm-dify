@@ -1,0 +1,124 @@
+{{- if .Values.sandbox.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "dify.fullname" . }}-sandbox
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "dify.labels" . | nindent 4 }}
+    app.kubernetes.io/component: sandbox
+spec:
+  replicas: {{ .Values.sandbox.replicas }}
+  revisionHistoryLimit: 1
+  selector:
+    matchLabels:
+      {{- include "dify.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: sandbox
+  template:
+    metadata:
+      labels:
+        {{- include "dify.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: sandbox
+    spec:
+      serviceAccountName: {{ include "dify.serviceAccountName" . }}
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      automountServiceAccountToken: false
+      containers:
+      - name: sandbox
+        securityContext:
+          {{- toYaml .Values.securityContext | nindent 10 }}
+        image: {{ include "dify.sandbox.image" . }}
+        imagePullPolicy: {{ .Values.sandbox.image.pullPolicy }}
+        env:
+          - name: API_KEY
+            valueFrom:
+              configMapKeyRef:
+                name: {{ include "dify.fullname" . }}-config
+                key: SANDBOX_API_KEY
+          - name: GIN_MODE
+            valueFrom:
+              configMapKeyRef:
+                name: {{ include "dify.fullname" . }}-config
+                key: SANDBOX_GIN_MODE
+          - name: WORKER_TIMEOUT
+            valueFrom:
+              configMapKeyRef:
+                name: {{ include "dify.fullname" . }}-config
+                key: SANDBOX_WORKER_TIMEOUT
+          - name: ENABLE_NETWORK
+            valueFrom:
+              configMapKeyRef:
+                name: {{ include "dify.fullname" . }}-config
+                key: SANDBOX_ENABLE_NETWORK
+          - name: HTTP_PROXY
+            valueFrom:
+              configMapKeyRef:
+                name: {{ include "dify.fullname" . }}-config
+                key: SANDBOX_HTTP_PROXY
+          - name: HTTPS_PROXY
+            valueFrom:
+              configMapKeyRef:
+                name: {{ include "dify.fullname" . }}-config
+                key: SANDBOX_HTTPS_PROXY
+          - name: SANDBOX_PORT
+            valueFrom:
+              configMapKeyRef:
+                name: {{ include "dify.fullname" . }}-config
+                key: SANDBOX_PORT
+          - name: PIP_MIRROR_URL
+            valueFrom:
+              configMapKeyRef:
+                name: {{ include "dify.fullname" . }}-config
+                key: PIP_MIRROR_URL
+        ports:
+          - name: http
+            containerPort: 8194
+            protocol: TCP
+        resources:
+          {{- toYaml .Values.sandbox.resources | nindent 10 }}
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: http
+          initialDelaySeconds: 30
+          periodSeconds: 10
+          timeoutSeconds: 5
+          successThreshold: 1
+          failureThreshold: 3
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: http
+          initialDelaySeconds: 5
+          periodSeconds: 5
+          timeoutSeconds: 3
+          successThreshold: 1
+          failureThreshold: 3
+        volumeMounts:
+          - name: sandbox-config
+            mountPath: /conf
+          {{- with .Values.extraVolumeMounts }}
+          {{- toYaml . | nindent 10 }}
+          {{- end }}
+      {{- with .Values.sandbox.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.sandbox.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.sandbox.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      volumes:
+        - name: sandbox-config
+          configMap:
+            name: {{ include "dify.fullname" . }}-sandbox-config
+            defaultMode: 0644
+        {{- with .Values.extraVolumes }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+{{- end }}

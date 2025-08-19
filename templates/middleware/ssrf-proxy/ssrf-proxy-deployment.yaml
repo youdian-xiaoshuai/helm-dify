@@ -1,0 +1,115 @@
+{{- if .Values.ssrfProxy.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "dify.fullname" . }}-ssrf-proxy
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "dify.labels" . | nindent 4 }}
+    app.kubernetes.io/component: ssrf-proxy
+spec:
+  replicas: {{ .Values.ssrfProxy.replicas }}
+  selector:
+    matchLabels:
+      {{- include "dify.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: ssrf-proxy
+  strategy:
+    rollingUpdate:
+      maxSurge: 25%
+      maxUnavailable: 25%
+    type: RollingUpdate
+  template:
+    metadata:
+      labels:
+        {{- include "dify.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: ssrf-proxy
+    spec:
+      serviceAccountName: {{ include "dify.serviceAccountName" . }}
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      containers:
+      - name: ssrf-proxy
+        securityContext:
+          {{- toYaml .Values.securityContext | nindent 10 }}
+        image: {{ include "dify.ssrfProxy.image" . }}
+        imagePullPolicy: {{ .Values.ssrfProxy.image.pullPolicy }}
+        env:
+          - name: HTTP_PORT
+            valueFrom:
+              configMapKeyRef:
+                name: {{ include "dify.fullname" . }}-config
+                key: SSRF_HTTP_PORT
+          - name: COREDUMP_DIR
+            valueFrom:
+              configMapKeyRef:
+                name: {{ include "dify.fullname" . }}-config
+                key: SSRF_COREDUMP_DIR
+          - name: REVERSE_PROXY_PORT
+            valueFrom:
+              configMapKeyRef:
+                name: {{ include "dify.fullname" . }}-config
+                key: SSRF_REVERSE_PROXY_PORT
+          - name: SANDBOX_HOST
+            valueFrom:
+              configMapKeyRef:
+                name: {{ include "dify.fullname" . }}-config
+                key: SSRF_SANDBOX_HOST
+          - name: SANDBOX_PORT
+            valueFrom:
+              configMapKeyRef:
+                name: {{ include "dify.fullname" . }}-config
+                key: SANDBOX_PORT
+        ports:
+          - name: http
+            containerPort: 3128
+            protocol: TCP
+        resources:
+          {{- toYaml .Values.ssrfProxy.resources | nindent 10 }}
+        livenessProbe:
+          tcpSocket:
+            port: http
+          initialDelaySeconds: 30
+          periodSeconds: 10
+          timeoutSeconds: 5
+          successThreshold: 1
+          failureThreshold: 3
+        readinessProbe:
+          tcpSocket:
+            port: http
+          initialDelaySeconds: 5
+          periodSeconds: 5
+          timeoutSeconds: 3
+          successThreshold: 1
+          failureThreshold: 3
+        volumeMounts:
+          - name: ssrf-config
+            mountPath: /etc/squid/squid.conf.template
+            subPath: squid.conf.template
+          - name: ssrf-config
+            mountPath: /docker-entrypoint.sh
+            subPath: docker-entrypoint.sh
+          {{- with .Values.extraVolumeMounts }}
+          {{- toYaml . | nindent 10 }}
+          {{- end }}
+      {{- with .Values.ssrfProxy.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.ssrfProxy.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.ssrfProxy.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      volumes:
+        - name: ssrf-config
+          configMap:
+            name: {{ include "dify.fullname" . }}-ssrf-proxy-config
+            defaultMode: 0644
+        {{- with .Values.extraVolumes }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+      restartPolicy: Always
+{{- end }}

@@ -1,0 +1,135 @@
+{{- if .Values.redis.enabled }}
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ include "dify.fullname" . }}-redis
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "dify.labels" . | nindent 4 }}
+    app.kubernetes.io/component: redis
+spec:
+  selector:
+    matchLabels:
+      {{- include "dify.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: redis
+  serviceName: {{ include "dify.fullname" . }}-redis
+  replicas: 1
+  template:
+    metadata:
+      labels:
+        {{- include "dify.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: redis
+    spec:
+      serviceAccountName: {{ include "dify.serviceAccountName" . }}
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      terminationGracePeriodSeconds: 10
+      containers:
+      - name: redis
+        securityContext:
+          {{- toYaml .Values.securityContext | nindent 10 }}
+        image: {{ include "dify.redis.image" . }}
+        imagePullPolicy: {{ .Values.redis.image.pullPolicy }}
+        envFrom:
+          - configMapRef:
+              name: {{ include "dify.fullname" . }}-config
+        env:
+          - name: REDIS_PASSWORD
+            valueFrom:
+              configMapKeyRef:
+                name: {{ include "dify.fullname" . }}-config
+                key: REDIS_PASSWORD
+          - name: REDISCLI_AUTH
+            valueFrom:
+              configMapKeyRef:
+                name: {{ include "dify.fullname" . }}-config
+                key: REDIS_PASSWORD
+        ports:
+        - containerPort: 6379
+          name: redis
+          protocol: TCP
+        {{- if .Values.redis.auth.enabled }}
+        command: 
+          - redis-server
+          - --save
+          - "20"
+          - "1"
+          - --loglevel
+          - warning
+          - --requirepass
+          - $(REDIS_PASSWORD)
+        {{- else }}
+        command:
+          - redis-server
+          - --save
+          - "20"
+          - "1"
+          - --loglevel
+          - warning
+        {{- end }}
+        resources:
+          {{- toYaml .Values.redis.resources | nindent 10 }}
+        livenessProbe:
+          exec:
+            command:
+              {{- if .Values.redis.auth.enabled }}
+              - redis-cli
+              - -a
+              - $(REDIS_PASSWORD)
+              - ping
+              {{- else }}
+              - redis-cli
+              - ping
+              {{- end }}
+          initialDelaySeconds: 30
+          periodSeconds: 10
+          timeoutSeconds: 5
+          successThreshold: 1
+          failureThreshold: 3
+        readinessProbe:
+          exec:
+            command:
+              {{- if .Values.redis.auth.enabled }}
+              - redis-cli
+              - -a
+              - $(REDIS_PASSWORD)
+              - ping
+              {{- else }}
+              - redis-cli
+              - ping
+              {{- end }}
+          initialDelaySeconds: 5
+          periodSeconds: 5
+          timeoutSeconds: 3
+          successThreshold: 1
+          failureThreshold: 3
+        volumeMounts:
+          - name: data
+            mountPath: /data
+            subPath: redis
+  {{- if .Values.redis.master.persistence.enabled }}
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+        labels:
+          {{- include "dify.labels" . | nindent 10 }}
+          app.kubernetes.io/component: redis
+      spec:
+        accessModes:
+          - {{ .Values.persistence.accessMode | quote }}
+        {{- if .Values.global.storageClass }}
+        storageClassName: {{ .Values.global.storageClass | quote }}
+        {{- else if .Values.persistence.storageClass }}
+        storageClassName: {{ .Values.persistence.storageClass | quote }}
+        {{- else if .Values.redis.master.persistence.storageClass }}
+        storageClassName: {{ .Values.redis.master.persistence.storageClass | quote }}
+        {{- end }}
+        resources:
+          requests:
+            storage: {{ .Values.redis.master.persistence.size | quote }}
+  {{- else }}
+      volumes:
+        - name: data
+          emptyDir: {}
+  {{- end }}
+{{- end }}

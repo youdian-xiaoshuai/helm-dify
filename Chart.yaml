@@ -1,0 +1,21 @@
+apiVersion: v2
+name: dify
+description: A Helm chart for Dify AI Platform
+type: application
+version: 1.4.0
+appVersion: "1.4.0"
+keywords:
+  - dify
+  - ai
+  - platform
+  - llm
+  - chatbot
+home: https://dify.ai
+sources:
+  - https://github.com/langgenius/dify
+maintainers:
+  - name: Dify Team
+    email: support@dify.ai
+dependencies: []
+annotations:
+  category: AI/ML

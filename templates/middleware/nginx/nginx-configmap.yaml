@@ -1,0 +1,69 @@
+{{- if .Values.nginx.enabled }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "dify.fullname" . }}-nginx-config
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "dify.labels" . | nindent 4 }}
+    app.kubernetes.io/component: nginx
+data:
+  default.conf: |
+    upstream api {
+        server {{ include "dify.fullname" . }}-api:5001;
+    }
+    
+    upstream web {
+        server {{ include "dify.fullname" . }}-web:3000;
+    }
+
+    server {
+        listen 80;
+        server_name {{ .Values.env.NGINX_SERVER_NAME }};
+        
+        client_max_body_size {{ .Values.env.NGINX_CLIENT_MAX_BODY_SIZE }};
+        
+        location /console/api {
+            proxy_pass http://api;
+            include /etc/nginx/proxy_params;
+        }
+        
+        location /api {
+            proxy_pass http://api;
+            include /etc/nginx/proxy_params;
+        }
+        
+        location /v1 {
+            proxy_pass http://api;
+            include /etc/nginx/proxy_params;
+        }
+        
+        location /files {
+            proxy_pass http://api;
+            include /etc/nginx/proxy_params;
+        }
+
+        location / {
+            proxy_pass http://web;
+            include /etc/nginx/proxy_params;
+        }
+
+        # Health check endpoint
+        location /health {
+            access_log off;
+            return 200 "healthy\n";
+            add_header Content-Type text/plain;
+        }
+    }
+
+  proxy_params: |
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_connect_timeout {{ .Values.env.SSRF_DEFAULT_CONNECT_TIME_OUT }}s;
+    proxy_send_timeout {{ .Values.env.NGINX_PROXY_SEND_TIMEOUT }};
+    proxy_read_timeout {{ .Values.env.NGINX_PROXY_READ_TIMEOUT }};
+    proxy_buffering off;
+    proxy_request_buffering off;
+{{- end }}

@@ -1,0 +1,236 @@
+{{- if .Values.pluginDaemon.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "dify.fullname" . }}-plugin-daemon
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "dify.labels" . | nindent 4 }}
+    app.kubernetes.io/component: plugin-daemon
+spec:
+  replicas: {{ .Values.pluginDaemon.replicas }}
+  revisionHistoryLimit: 1
+  selector:
+    matchLabels:
+      {{- include "dify.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: plugin-daemon
+  template:
+    metadata:
+      labels:
+        {{- include "dify.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: plugin-daemon
+    spec:
+      serviceAccountName: {{ include "dify.serviceAccountName" . }}
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      automountServiceAccountToken: false
+      containers:
+        - name: plugin-daemon
+          securityContext:
+            {{- toYaml .Values.securityContext | nindent 12 }}
+          image: {{ include "dify.pluginDaemon.image" . }}
+          imagePullPolicy: {{ .Values.pluginDaemon.image.pullPolicy }}
+          envFrom:
+            - configMapRef:
+                name: {{ include "dify.fullname" . }}-config
+          env:
+            - name: DB_DATABASE
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "dify.fullname" . }}-config
+                  key: DB_PLUGIN_DATABASE
+            - name: SERVER_PORT
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "dify.fullname" . }}-config
+                  key: PLUGIN_DAEMON_PORT
+            - name: SERVER_KEY
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "dify.fullname" . }}-config
+                  key: PLUGIN_DAEMON_KEY
+            - name: MAX_PLUGIN_PACKAGE_SIZE
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "dify.fullname" . }}-config
+                  key: PLUGIN_MAX_PACKAGE_SIZE
+            - name: PPROF_ENABLED
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "dify.fullname" . }}-config
+                  key: PLUGIN_PPROF_ENABLED
+            - name: DIFY_INNER_API_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "dify.fullname" . }}-config
+                  key: PLUGIN_DIFY_INNER_API_URL
+            - name: DIFY_INNER_API_KEY
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "dify.fullname" . }}-config
+                  key: PLUGIN_DIFY_INNER_API_KEY
+            - name: PLUGIN_REMOTE_INSTALLING_HOST
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "dify.fullname" . }}-config
+                  key: PLUGIN_DEBUGGING_HOST
+            - name: PLUGIN_REMOTE_INSTALLING_PORT
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "dify.fullname" . }}-config
+                  key: PLUGIN_DEBUGGING_PORT
+            - name: PLUGIN_WORKING_PATH
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "dify.fullname" . }}-config
+                  key: PLUGIN_WORKING_PATH
+            - name: FORCE_VERIFYING_SIGNATURE
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "dify.fullname" . }}-config
+                  key: FORCE_VERIFYING_SIGNATURE
+            - name: PYTHON_ENV_INIT_TIMEOUT
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "dify.fullname" . }}-config
+                  key: PLUGIN_PYTHON_ENV_INIT_TIMEOUT
+            - name: PLUGIN_MAX_EXECUTION_TIMEOUT
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "dify.fullname" . }}-config
+                  key: PLUGIN_MAX_EXECUTION_TIMEOUT
+            - name: PIP_MIRROR_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "dify.fullname" . }}-config
+                  key: PIP_MIRROR_URL
+            - name: PLUGIN_STORAGE_TYPE
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "dify.fullname" . }}-config
+                  key: PLUGIN_STORAGE_TYPE
+            - name: PLUGIN_STORAGE_LOCAL_ROOT
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "dify.fullname" . }}-config
+                  key: PLUGIN_STORAGE_LOCAL_ROOT
+            - name: PLUGIN_INSTALLED_PATH
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "dify.fullname" . }}-config
+                  key: PLUGIN_INSTALLED_PATH
+            - name: PLUGIN_PACKAGE_CACHE_PATH
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "dify.fullname" . }}-config
+                  key: PLUGIN_PACKAGE_CACHE_PATH
+            - name: PLUGIN_MEDIA_CACHE_PATH
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "dify.fullname" . }}-config
+                  key: PLUGIN_MEDIA_CACHE_PATH
+            - name: PLUGIN_STORAGE_OSS_BUCKET
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "dify.fullname" . }}-config
+                  key: PLUGIN_STORAGE_OSS_BUCKET
+            - name: S3_USE_AWS_MANAGED_IAM
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "dify.fullname" . }}-config
+                  key: PLUGIN_S3_USE_AWS_MANAGED_IAM
+            - name: S3_ENDPOINT
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "dify.fullname" . }}-config
+                  key: PLUGIN_S3_ENDPOINT
+            - name: S3_USE_PATH_STYLE
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "dify.fullname" . }}-config
+                  key: PLUGIN_S3_USE_PATH_STYLE
+            - name: AWS_ACCESS_KEY
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "dify.fullname" . }}-config
+                  key: PLUGIN_AWS_ACCESS_KEY
+            - name: AWS_SECRET_KEY
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "dify.fullname" . }}-config
+                  key: PLUGIN_AWS_SECRET_KEY
+            - name: PAWS_SECRET_KEY
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "dify.fullname" . }}-config
+                  key: PLUGIN_AWS_SECRET_KEY
+            - name: AWS_REGION
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "dify.fullname" . }}-config
+                  key: PLUGIN_AWS_REGION
+            - name: AZURE_BLOB_STORAGE_CONNECTION_STRING
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "dify.fullname" . }}-config
+                  key: PLUGIN_AZURE_BLOB_STORAGE_CONNECTION_STRING
+            - name: AZURE_BLOB_STORAGE_CONTAINER_NAME
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "dify.fullname" . }}-config
+                  key: PLUGIN_AZURE_BLOB_STORAGE_CONTAINER_NAME
+            - name: TENCENT_COS_SECRET_KEY
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "dify.fullname" . }}-config
+                  key: PLUGIN_TENCENT_COS_SECRET_KEY
+            - name: TENCENT_COS_SECRET_ID
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "dify.fullname" . }}-config
+                  key: PLUGIN_TENCENT_COS_SECRET_ID
+            - name: TENCENT_COS_REGION
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "dify.fullname" . }}-config
+                  key: PLUGIN_TENCENT_COS_REGION
+          ports:
+            - name: http
+              containerPort: 5002
+              protocol: TCP
+            - name: debug
+              containerPort: 5003
+              protocol: TCP
+          resources:
+            {{- toYaml .Values.pluginDaemon.resources | nindent 12 }}
+          volumeMounts:
+            {{- if .Values.pluginDaemon.persistence.enabled }}
+            - mountPath: /app/storage
+              name: plugin-daemon-storage
+              subPath: {{ .Values.pluginDaemon.persistence.subPath }}
+            {{- end }}
+            {{- with .Values.extraVolumeMounts }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+      {{- with .Values.pluginDaemon.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.pluginDaemon.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.pluginDaemon.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      volumes:
+        {{- if .Values.pluginDaemon.persistence.enabled }}
+        - name: plugin-daemon-storage
+          persistentVolumeClaim:
+            claimName: {{ include "dify.fullname" . }}-pvc
+        {{- end }}
+        {{- with .Values.extraVolumes }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+{{- end }}

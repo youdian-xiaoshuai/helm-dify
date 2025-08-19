@@ -1,0 +1,761 @@
+# Default values for dify
+# This is a YAML-formatted file.
+
+# Global settings
+global:
+  imageRegistry: ""
+  imagePullSecrets: []
+  storageClass: ""
+
+# Namespace settings
+namespace:
+  create: false
+  name: ""
+
+# Service Account settings
+serviceAccount:
+  create: true
+  annotations: {}
+  name: ""
+
+# Service settings
+service:
+  type: ClusterIP
+  port: 80
+
+# Ingress settings
+ingress:
+  enabled: false
+  className: ""
+  annotations: {}
+  hosts:
+    - host: dify.local
+      paths:
+        - path: /
+          pathType: ImplementationSpecific
+  tls: []
+
+# Persistence settings
+persistence:
+  enabled: true
+  storageClass: ""
+  accessMode: ReadWriteMany
+  size: 10Gi
+
+# Database settings
+database:
+  type: postgresql
+  postgresql:
+    enabled: true
+    image:
+      registry: ""
+      repository: postgres
+      tag: "15"
+      pullPolicy: IfNotPresent
+    auth:
+      postgresPassword: "dify123456"
+      username: "postgres"
+      database: "dify"
+    primary:
+      persistence:
+        enabled: true
+        storageClass: ""
+        size: 8Gi
+    resources:
+      limits:
+        cpu: 1000m
+        memory: 1Gi
+      requests:
+        cpu: 250m
+        memory: 256Mi
+
+# Redis settings
+redis:
+  enabled: true
+  image:
+    registry: ""
+    repository: redis
+    tag: "7-alpine"
+  auth:
+    enabled: true
+    password: "dify123456"
+  master:
+    persistence:
+      enabled: true
+      storageClass: ""
+      size: 5Gi
+
+# Weaviate settings
+weaviate:
+  enabled: true
+  image:
+    registry: ""
+    repository: semitechnologies/weaviate
+    tag: "1.22.4"
+  auth:
+    enabled: false
+  persistence:
+    enabled: true
+    storageClass: ""
+    size: 10Gi
+
+# API service settings
+api:
+  enabled: true
+  replicas: 1
+  image:
+    registry: ""
+    repository: langgenius/dify-api
+    tag: "1.4.0"
+    pullPolicy: IfNotPresent
+  service:
+    type: ClusterIP
+    port: 5001
+    targetPort: 5001
+  resources:
+    limits:
+      cpu: 1000m
+      memory: 2Gi
+    requests:
+      cpu: 500m
+      memory: 1Gi
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+
+# Web service settings
+web:
+  enabled: true
+  replicas: 1
+  image:
+    registry: ""
+    repository: langgenius/dify-web
+    tag: "1.4.0"
+    pullPolicy: IfNotPresent
+  service:
+    type: ClusterIP
+    port: 3000
+    targetPort: 3000
+  resources:
+    limits:
+      cpu: 500m
+      memory: 1Gi
+    requests:
+      cpu: 250m
+      memory: 512Mi
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+
+# Worker service settings
+worker:
+  enabled: true
+  replicas: 1
+  image:
+    registry: ""
+    repository: langgenius/dify-api
+    tag: "1.4.0"
+    pullPolicy: IfNotPresent
+  service:
+    type: ClusterIP
+    port: 5001
+    targetPort: 5001
+  resources:
+    limits:
+      cpu: 1000m
+      memory: 2Gi
+    requests:
+      cpu: 500m
+      memory: 1Gi
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+
+# Nginx settings
+nginx:
+  enabled: true
+  image:
+    registry: ""
+    repository: nginx
+    tag: "latest"
+    pullPolicy: IfNotPresent
+  replicas: 1
+  service:
+    type: ClusterIP
+    port: 80
+    targetPort: 80
+  resources:
+    limits:
+      cpu: 200m
+      memory: 256Mi
+    requests:
+      cpu: 100m
+      memory: 128Mi
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+
+# Plugin daemon settings
+pluginDaemon:
+  enabled: true
+  image:
+    registry: ""
+    repository: langgenius/dify-plugin-daemon
+    tag: "0.0.10-local"
+    pullPolicy: IfNotPresent
+  replicas: 1
+  persistence:
+    enabled: true
+    storageClass: ""
+    size: 5Gi
+    accessMode: ReadWriteMany
+    subPath: "dify/volumes/plugin_daemon"
+  resources:
+    limits:
+      cpu: 500m
+      memory: 1Gi
+    requests:
+      cpu: 250m
+      memory: 512Mi
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+
+# Sandbox settings
+sandbox:
+  enabled: true
+  image:
+    registry: ""
+    repository: langgenius/dify-sandbox
+    tag: "0.2.12"
+    pullPolicy: IfNotPresent
+  replicas: 1
+  resources:
+    limits:
+      cpu: 1000m
+      memory: 2Gi
+    requests:
+      cpu: 500m
+      memory: 1Gi
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+
+# SSRF Proxy settings
+ssrfProxy:
+  enabled: true
+  image:
+    registry: ""
+    repository: ubuntu/squid
+    tag: "latest"
+    pullPolicy: IfNotPresent
+  replicas: 1
+  resources:
+    limits:
+      cpu: 500m
+      memory: 1Gi
+    requests:
+      cpu: 250m
+      memory: 512Mi
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+
+# Environment variables
+env:
+  # Core settings
+  EDITION: "SELF_HOSTED"
+  CONSOLE_URL: ""
+  CONSOLE_API_URL: ""
+  CONSOLE_WEB_URL: ""
+  SERVICE_API_URL: ""
+  API_URL: ""
+  APP_API_URL: ""
+  APP_WEB_URL: ""
+  FILES_URL: ""
+  
+  # Logging settings
+  LOG_LEVEL: "INFO"
+  LOG_FILE: "/app/logs/server.log"
+  LOG_FILE_MAX_SIZE: "20"
+  LOG_FILE_BACKUP_COUNT: "5"
+  LOG_DATEFORMAT: "%Y-%m-%d %H:%M:%S"
+  LOG_TZ: "UTC"
+  DEBUG: "false"
+  FLASK_DEBUG: "false"
+  
+  # Security settings
+  SECRET_KEY: "your-key"
+  JWT_SECRET_KEY: "your-jwt-secret-key-here"
+  INIT_PASSWORD: ""
+  
+  # Environment settings
+  DEPLOY_ENV: "PRODUCTION"
+  CHECK_UPDATE_URL: "https://updates.dify.ai"
+  OPENAI_API_BASE: "https://api.openai.com/v1"
+  MIGRATION_ENABLED: "true"
+  FILES_ACCESS_TIMEOUT: "300"
+  ACCESS_TOKEN_EXPIRE_MINUTES: "60"
+  REFRESH_TOKEN_EXPIRE_DAYS: "30"
+  APP_MAX_ACTIVE_REQUESTS: "0"
+  APP_MAX_EXECUTION_TIME: "1200"
+  
+  # Server settings
+  DIFY_BIND_ADDRESS: "0.0.0.0"
+  DIFY_PORT: "5001"
+  SERVER_WORKER_AMOUNT: "1"
+  SERVER_WORKER_CLASS: "gevent"
+  SERVER_WORKER_CONNECTIONS: "10"
+  CELERY_WORKER_CLASS: ""
+  GUNICORN_TIMEOUT: "360"
+  CELERY_WORKER_AMOUNT: ""
+  CELERY_AUTO_SCALE: "false"
+  CELERY_MAX_WORKERS: ""
+  CELERY_MIN_WORKERS: ""
+  
+  # API settings
+  API_TOOL_DEFAULT_CONNECT_TIMEOUT: "10"
+  API_TOOL_DEFAULT_READ_TIMEOUT: "60"
+  ENABLE_WEBSITE_JINAREADER: "true"
+  ENABLE_WEBSITE_FIRECRAWL: "true"
+  ENABLE_WEBSITE_WATERCRAWL: "true"
+  
+  # Database settings
+  DB_USERNAME: "postgres"
+  DB_PASSWORD: "dify123456"
+  DB_HOST: "dify-postgresql"
+  DB_PORT: "5432"
+  DB_DATABASE: "dify"
+  SQLALCHEMY_POOL_SIZE: "30"
+  SQLALCHEMY_POOL_RECYCLE: "3600"
+  SQLALCHEMY_ECHO: "false"
+  POSTGRES_MAX_CONNECTIONS: "100"
+  POSTGRES_SHARED_BUFFERS: "128MB"
+  POSTGRES_WORK_MEM: "4MB"
+  POSTGRES_MAINTENANCE_WORK_MEM: "64MB"
+  POSTGRES_EFFECTIVE_CACHE_SIZE: "4096MB"
+  
+  # Redis settings
+  REDIS_HOST: "dify-redis"
+  REDIS_PORT: "6379"
+  REDIS_USERNAME: ""
+  REDIS_PASSWORD: "dify123456"
+  REDIS_USE_SSL: "false"
+  REDIS_DB: "0"
+  REDIS_USE_SENTINEL: "false"
+  REDIS_SENTINELS: ""
+  REDIS_SENTINEL_SERVICE_NAME: ""
+  REDIS_SENTINEL_USERNAME: ""
+  REDIS_SENTINEL_PASSWORD: ""
+  REDIS_SENTINEL_SOCKET_TIMEOUT: "0.1"
+  REDIS_USE_CLUSTERS: "false"
+  REDIS_CLUSTERS: ""
+  REDIS_CLUSTERS_PASSWORD: ""
+  
+  # Celery settings
+  CELERY_BROKER_URL: "redis://:dify123456@dify-redis:6379/1"
+  BROKER_USE_SSL: "false"
+  CELERY_USE_SENTINEL: "false"
+  CELERY_SENTINEL_MASTER_NAME: ""
+  CELERY_SENTINEL_SOCKET_TIMEOUT: "0.1"
+  
+  # CORS settings
+  WEB_API_CORS_ALLOW_ORIGINS: "*"
+  CONSOLE_CORS_ALLOW_ORIGINS: "*"
+  
+  # Storage settings
+  STORAGE_TYPE: "opendal"
+  OPENDAL_SCHEME: "fs"
+  OPENDAL_FS_ROOT: "storage"
+  
+  # S3 settings
+  S3_ENDPOINT: ""
+  S3_REGION: "us-east-1"
+  S3_BUCKET_NAME: "difyai"
+  S3_ACCESS_KEY: ""
+  S3_SECRET_KEY: ""
+  S3_USE_AWS_MANAGED_IAM: "false"
+  
+  # Azure Blob settings
+  AZURE_BLOB_ACCOUNT_NAME: "difyai"
+  AZURE_BLOB_ACCOUNT_KEY: "difyai"
+  AZURE_BLOB_CONTAINER_NAME: "difyai-container"
+  AZURE_BLOB_ACCOUNT_URL: "https://<your_account_name>.blob.core.windows.net"
+  
+  # Google Storage settings
+  GOOGLE_STORAGE_BUCKET_NAME: "your-bucket-name"
+  GOOGLE_STORAGE_SERVICE_ACCOUNT_JSON_BASE64: ""
+  
+  # Aliyun OSS settings
+  ALIYUN_OSS_BUCKET_NAME: "your-bucket-name"
+  ALIYUN_OSS_ACCESS_KEY: "your-secret-key"
+  ALIYUN_OSS_SECRET_KEY: "your-secret-id"
+  
+  # Vector Store settings
+  VECTOR_STORE: "weaviate"
+  WEAVIATE_ENDPOINT: "http://dify-weaviate:8080"
+  WEAVIATE_API_KEY: "WVF5YThaHlkYwhGUSmCRgsX3tD5ngdN8pkih"
+  
+  # Plugin settings
+  PLUGIN_DAEMON_URL: "http://dify-plugin-daemon:5002"
+  SANDBOX_URL: "http://sandbox:5003"
+  SSRF_PROXY_URL: "http://ssrf-proxy:5004"
+  
+  # Mail settings
+  MAIL_TYPE: "resend"
+  MAIL_DEFAULT_SENDER: ""
+  MAIL_SERVER: ""
+  MAIL_PORT: "587"
+  MAIL_USERNAME: ""
+  MAIL_PASSWORD: ""
+  MAIL_USE_TLS: "true"
+  
+  # SMS settings
+  SMS_PROVIDER: ""
+  SMS_ACCESS_KEY_ID: ""
+  SMS_ACCESS_KEY_SECRET: ""
+  
+  # OAuth settings
+  OAUTH_PROVIDER: ""
+  OAUTH_CLIENT_ID: ""
+  OAUTH_CLIENT_SECRET: ""
+  
+  # Model settings
+  OPENAI_API_KEY: ""
+  ANTHROPIC_API_KEY: ""
+  AZURE_OPENAI_API_KEY: ""
+  AZURE_OPENAI_ENDPOINT: ""
+  
+  # 腾讯云 COS 设置
+  TENCENT_COS_BUCKET_NAME: "your-bucket-name"
+  TENCENT_COS_SECRET_KEY: "your-secret-key"
+  TENCENT_COS_SECRET_ID: "your-secret-id"
+  TENCENT_COS_REGION: "your-region"
+  TENCENT_COS_SCHEME: "your-scheme"
+  
+  # OCI 设置
+  OCI_ENDPOINT: "https://your-object-storage-namespace.compat.objectstorage.us-ashburn-1.oraclecloud.com"
+  OCI_BUCKET_NAME: "your-bucket-name"
+  OCI_ACCESS_KEY: "your-access-key"
+  OCI_SECRET_KEY: "your-secret-key"
+  OCI_REGION: "us-ashburn-1"
+  
+  # 华为云 OBS 设置
+  HUAWEI_OBS_BUCKET_NAME: "your-bucket-name"
+  HUAWEI_OBS_SECRET_KEY: "your-secret-key"
+  HUAWEI_OBS_ACCESS_KEY: "your-access-key"
+  HUAWEI_OBS_SERVER: "your-server-url"
+  
+  # 火山引擎 TOS 设置
+  VOLCENGINE_TOS_BUCKET_NAME: "your-bucket-name"
+  VOLCENGINE_TOS_SECRET_KEY: "your-secret-key"
+  VOLCENGINE_TOS_ACCESS_KEY: "your-access-key"
+  VOLCENGINE_TOS_ENDPOINT: "your-server-url"
+  VOLCENGINE_TOS_REGION: "your-region"
+  
+  # 百度 OBS 设置
+  BAIDU_OBS_BUCKET_NAME: "your-bucket-name"
+  BAIDU_OBS_SECRET_KEY: "your-secret-key"
+  BAIDU_OBS_ACCESS_KEY: "your-access-key"
+  BAIDU_OBS_ENDPOINT: "your-server-url"
+  
+  # Supabase 设置
+  SUPABASE_BUCKET_NAME: "your-bucket-name"
+  SUPABASE_API_KEY: "your-access-key"
+  SUPABASE_URL: "your-server-url"
+  
+  # 向量数据库设置 - Qdrant
+  QDRANT_URL: "http://qdrant:6333"
+  QDRANT_API_KEY: "difyai123456"
+  QDRANT_CLIENT_TIMEOUT: "20"
+  QDRANT_GRPC_ENABLED: "false"
+  QDRANT_GRPC_PORT: "6334"
+  
+  # 向量数据库设置 - Milvus
+  MILVUS_URI: "http://host.docker.internal:19530"
+  MILVUS_DATABASE: ""
+  MILVUS_TOKEN: ""
+  MILVUS_USER: ""
+  MILVUS_PASSWORD: ""
+  MILVUS_ENABLE_HYBRID_SEARCH: "False"
+  MILVUS_ANALYZER_PARAMS: ""
+  
+  # 向量数据库设置 - MyScale
+  MYSCALE_HOST: "myscale"
+  MYSCALE_PORT: "8123"
+  MYSCALE_USER: "default"
+  MYSCALE_PASSWORD: ""
+  MYSCALE_DATABASE: "dify"
+  MYSCALE_FTS_PARAMS: ""
+  
+  # 向量数据库设置 - PGVector
+  PGVECTOR_HOST: "pgvector"
+  PGVECTOR_PORT: "5432"
+  PGVECTOR_USER: "postgres"
+  PGVECTOR_PASSWORD: "difyai123456"
+  PGVECTOR_DATABASE: "dify"
+  PGVECTOR_MIN_CONNECTION: "1"
+  PGVECTOR_MAX_CONNECTION: "5"
+  PGVECTOR_PG_BIGM: "false"
+  PGVECTOR_PG_BIGM_VERSION: "1.2-20240606"
+  
+  # 代码执行设置
+  CODE_EXECUTION_ENDPOINT: "http://dify-sandbox:8194"
+  CODE_EXECUTION_API_KEY: "sandbox"
+  CODE_MAX_NUMBER: "9223372036854775807"
+  CODE_MIN_NUMBER: "-9223372036854775808"
+  CODE_MAX_DEPTH: "5"
+  CODE_MAX_PRECISION: "20"
+  CODE_MAX_STRING_LENGTH: "80000"
+  CODE_MAX_STRING_ARRAY_LENGTH: "30"
+  CODE_MAX_OBJECT_ARRAY_LENGTH: "30"
+  CODE_MAX_NUMBER_ARRAY_LENGTH: "1000"
+  CODE_EXECUTION_CONNECT_TIMEOUT: "10"
+  CODE_EXECUTION_READ_TIMEOUT: "60"
+  CODE_EXECUTION_WRITE_TIMEOUT: "10"
+  
+  # 工作流设置
+  TEMPLATE_TRANSFORM_MAX_LENGTH: "80000"
+  WORKFLOW_MAX_EXECUTION_STEPS: "500"
+  WORKFLOW_MAX_EXECUTION_TIME: "1200"
+  WORKFLOW_CALL_MAX_DEPTH: "5"
+  MAX_VARIABLE_SIZE: "204800"
+  WORKFLOW_PARALLEL_DEPTH_LIMIT: "3"
+  WORKFLOW_FILE_UPLOAD_LIMIT: "10"
+  WORKFLOW_NODE_EXECUTION_STORAGE: "rdbms"
+  
+  # HTTP 请求节点设置
+  HTTP_REQUEST_NODE_MAX_BINARY_SIZE: "10485760"
+  HTTP_REQUEST_NODE_MAX_TEXT_SIZE: "1048576"
+  HTTP_REQUEST_NODE_SSL_VERIFY: "True"
+  
+  # SSRF 代理设置
+  SSRF_PROXY_HTTP_URL: "http://dify-ssrf-proxy:3128"
+  SSRF_PROXY_HTTPS_URL: "http://dify-ssrf-proxy:3128"
+  
+  # 上传限制设置
+  UPLOAD_FILE_SIZE_LIMIT: "15"
+  UPLOAD_FILE_BATCH_LIMIT: "5"
+  UPLOAD_IMAGE_FILE_SIZE_LIMIT: "10"
+  UPLOAD_VIDEO_FILE_SIZE_LIMIT: "100"
+  UPLOAD_AUDIO_FILE_SIZE_LIMIT: "50"
+  
+  # ETL 设置
+  ETL_TYPE: "dify"
+  UNSTRUCTURED_API_URL: ""
+  UNSTRUCTURED_API_KEY: ""
+  
+  # 其他设置
+  SCARF_NO_ANALYTICS: "true"
+  PROMPT_GENERATION_MAX_TOKENS: "512"
+  CODE_GENERATION_MAX_TOKENS: "1024"
+  PLUGIN_BASED_TOKEN_COUNTING_ENABLED: "false"
+  MULTIMODAL_SEND_FORMAT: "base64"
+  
+  # Sentry 设置
+  SENTRY_DSN: ""
+  API_SENTRY_DSN: ""
+  API_SENTRY_TRACES_SAMPLE_RATE: "1.0"
+  API_SENTRY_PROFILES_SAMPLE_RATE: "1.0"
+  WEB_SENTRY_DSN: ""
+  
+  # Notion 集成设置
+  NOTION_INTEGRATION_TYPE: "public"
+  NOTION_CLIENT_SECRET: ""
+  NOTION_CLIENT_ID: ""
+  NOTION_INTERNAL_SECRET: ""
+  
+  # Resend 邮件设置
+  RESEND_API_URL: "https://api.resend.com"
+  RESEND_API_KEY: "your-resend-api-key"
+  
+  # SMTP 设置
+  SMTP_SERVER: ""
+  SMTP_PORT: "465"
+  SMTP_USERNAME: ""
+  SMTP_PASSWORD: ""
+  SMTP_USE_TLS: "true"
+  SMTP_OPPORTUNISTIC_TLS: "false"
+  
+  # 分词设置
+  INDEXING_MAX_SEGMENTATION_TOKENS_LENGTH: "4000"
+  
+  # Token 有效期设置
+  INVITE_EXPIRY_HOURS: "72"
+  RESET_PASSWORD_TOKEN_EXPIRY_MINUTES: "5"
+  
+  # 循环和工具限制
+  LOOP_NODE_MAX_COUNT: "100"
+  MAX_TOOLS_NUM: "10"
+  MAX_PARALLEL_LIMIT: "10"
+  MAX_ITERATIONS_NUM: "5"
+  TEXT_GENERATION_TIMEOUT_MS: "60000"
+  
+  # Sandbox 设置
+  SANDBOX_API_KEY: "sandbox"
+  SANDBOX_GIN_MODE: "release"
+  SANDBOX_WORKER_TIMEOUT: "15"
+  SANDBOX_ENABLE_NETWORK: "true"
+  SANDBOX_HTTP_PROXY: "http://dify-ssrf-proxy:3128"
+  SANDBOX_HTTPS_PROXY: "http://dify-ssrf-proxy:3128"
+  SANDBOX_PORT: "8194"
+  
+  # Weaviate 设置
+  WEAVIATE_PERSISTENCE_DATA_PATH: "/var/lib/weaviate"
+  WEAVIATE_QUERY_DEFAULTS_LIMIT: "25"
+  WEAVIATE_AUTHENTICATION_ANONYMOUS_ACCESS_ENABLED: "false"
+  WEAVIATE_DEFAULT_VECTORIZER_MODULE: "none"
+  WEAVIATE_CLUSTER_HOSTNAME: "node1"
+  WEAVIATE_AUTHENTICATION_APIKEY_ENABLED: "true"
+  WEAVIATE_AUTHENTICATION_APIKEY_ALLOWED_KEYS: "WVF5YThaHlkYwhGUSmCRgsX3tD5ngdN8pkih"
+  WEAVIATE_AUTHENTICATION_APIKEY_USERS: "hello@dify.ai"
+  WEAVIATE_AUTHORIZATION_ADMINLIST_ENABLED: "true"
+  WEAVIATE_AUTHORIZATION_ADMINLIST_USERS: "hello@dify.ai"
+  
+  # Nginx 设置
+  NGINX_SERVER_NAME: "_"
+  NGINX_HTTPS_ENABLED: "false"
+  NGINX_PORT: "80"
+  NGINX_SSL_PORT: "443"
+  NGINX_SSL_CERT_FILENAME: "dify.crt"
+  NGINX_SSL_CERT_KEY_FILENAME: "dify.key"
+  NGINX_SSL_PROTOCOLS: "TLSv1.1 TLSv1.2 TLSv1.3"
+  NGINX_WORKER_PROCESSES: "auto"
+  NGINX_CLIENT_MAX_BODY_SIZE: "15M"
+  NGINX_KEEPALIVE_TIMEOUT: "65"
+  NGINX_PROXY_READ_TIMEOUT: "3600s"
+  NGINX_PROXY_SEND_TIMEOUT: "3600s"
+  NGINX_ENABLE_CERTBOT_CHALLENGE: "false"
+  CERTBOT_EMAIL: "your_email@example.com"
+  CERTBOT_DOMAIN: "your_domain.com"
+  CERTBOT_OPTIONS: ""
+  
+  # SSRF 服务设置
+  SSRF_HTTP_PORT: "3128"
+  SSRF_COREDUMP_DIR: "/var/spool/squid"
+  SSRF_REVERSE_PROXY_PORT: "8194"
+  SSRF_SANDBOX_HOST: "dify-sandbox"
+  SSRF_DEFAULT_TIME_OUT: "5"
+  SSRF_DEFAULT_CONNECT_TIME_OUT: "5"
+  SSRF_DEFAULT_READ_TIME_OUT: "5"
+  SSRF_DEFAULT_WRITE_TIME_OUT: "5"
+  
+  # 暴露端口设置
+  EXPOSE_NGINX_PORT: "80"
+  EXPOSE_NGINX_SSL_PORT: "443"
+  
+  # 插件系统设置
+  DB_PLUGIN_DATABASE: "dify_plugin"
+  EXPOSE_PLUGIN_DAEMON_PORT: "5002"
+  PLUGIN_DAEMON_PORT: "5002"
+  PLUGIN_DAEMON_KEY: "lYkiYYT6owG+71oLerGzA7GXCgOT++6ovaezWAjpCjf+Sjc3ZtU+qUEi"
+  PLUGIN_MAX_PACKAGE_SIZE: "52428800"
+  PLUGIN_PPROF_ENABLED: "false"
+  PLUGIN_DEBUGGING_HOST: "0.0.0.0"
+  PLUGIN_DEBUGGING_PORT: "5003"
+  EXPOSE_PLUGIN_DEBUGGING_HOST: "localhost"
+  EXPOSE_PLUGIN_DEBUGGING_PORT: "5003"
+  PLUGIN_DIFY_INNER_API_KEY: "QaHbTe77CtuXmsfyhR7+vRjI/+XbV1AaFy691iy+kGDv2Jvy0/eAh8Y1"
+  PLUGIN_DIFY_INNER_API_URL: "http://dify-api:5001"
+  
+  # Plugin Daemon 专用环境变量（兼容性）
+  DIFY_INNER_API_KEY: "QaHbTe77CtuXmsfyhR7+vRjI/+XbV1AaFy691iy+kGDv2Jvy0/eAh8Y1"
+  DIFY_INNER_API_URL: "http://dify-api:5001"
+  ENDPOINT_URL_TEMPLATE: "http://localhost/e/{hook_id}"
+  
+  # 市场设置
+  MARKETPLACE_ENABLED: "true"
+  MARKETPLACE_API_URL: "https://marketplace.dify.ai"
+  MARKETPLACE_URL: "https://marketplace.dify.ai"
+  FORCE_VERIFYING_SIGNATURE: "true"
+  
+  # 插件执行设置
+  PLUGIN_PYTHON_ENV_INIT_TIMEOUT: "120"
+  PLUGIN_MAX_EXECUTION_TIMEOUT: "600"
+  PIP_MIRROR_URL: ""
+  PLUGIN_STORAGE_TYPE: "local"
+  PLUGIN_STORAGE_LOCAL_ROOT: "/app/storage"
+  PLUGIN_WORKING_PATH: "/app/storage/cwd"
+  PLUGIN_INSTALLED_PATH: "plugin"
+  PLUGIN_PACKAGE_CACHE_PATH: "plugin_packages"
+  PLUGIN_MEDIA_CACHE_PATH: "assets"
+  
+  # 插件云存储设置
+  PLUGIN_STORAGE_OSS_BUCKET: ""
+  PLUGIN_S3_USE_AWS_MANAGED_IAM: "false"
+  PLUGIN_S3_ENDPOINT: ""
+  PLUGIN_S3_USE_PATH_STYLE: "false"
+  PLUGIN_AWS_ACCESS_KEY: ""
+  PLUGIN_AWS_SECRET_KEY: ""
+  PLUGIN_AWS_REGION: ""
+  PLUGIN_AZURE_BLOB_STORAGE_CONTAINER_NAME: ""
+  PLUGIN_AZURE_BLOB_STORAGE_CONNECTION_STRING: ""
+  PLUGIN_TENCENT_COS_SECRET_KEY: ""
+  PLUGIN_TENCENT_COS_SECRET_ID: ""
+  PLUGIN_TENCENT_COS_REGION: ""
+  
+  # 可观测性设置
+  ENABLE_OTEL: "false"
+  OTLP_BASE_ENDPOINT: "http://localhost:4318"
+  OTLP_API_KEY: ""
+  OTEL_EXPORTER_OTLP_PROTOCOL: ""
+  OTEL_EXPORTER_TYPE: "otlp"
+  OTEL_SAMPLING_RATE: "0.1"
+  OTEL_BATCH_EXPORT_SCHEDULE_DELAY: "5000"
+  OTEL_MAX_QUEUE_SIZE: "2048"
+  OTEL_MAX_EXPORT_BATCH_SIZE: "512"
+  OTEL_METRIC_EXPORT_INTERVAL: "60000"
+  OTEL_BATCH_EXPORT_TIMEOUT: "10000"
+  OTEL_METRIC_EXPORT_TIMEOUT: "30000"
+
+# Pod Security Context
+podSecurityContext: {}
+
+# Security Context
+securityContext: {}
+
+# Autoscaling settings
+autoscaling:
+  enabled: false
+  minReplicas: 1
+  maxReplicas: 100
+  targetCPUUtilizationPercentage: 80
+  # targetMemoryUtilizationPercentage: 80
+
+# Additional volumes
+extraVolumes: []
+
+# Additional volume mounts
+extraVolumeMounts: []
+
+# Node selector for all pods
+nodeSelector: {}
+
+# Tolerations for all pods
+tolerations: []
+
+# Affinity for all pods
+affinity: {}
+
+# HPA configuration for different components
+hpa:
+  api:
+    enabled: false
+    minReplicas: 1
+    maxReplicas: 10
+    targetCPUUtilizationPercentage: 80
+    targetMemoryUtilizationPercentage: 80
+  
+  worker:
+    enabled: false
+    minReplicas: 1
+    maxReplicas: 5
+    targetCPUUtilizationPercentage: 80
+    targetMemoryUtilizationPercentage: 80
+  
+  web:
+    enabled: false
+    minReplicas: 1
+    maxReplicas: 5
+    targetCPUUtilizationPercentage: 80
+    targetMemoryUtilizationPercentage: 80
